@@ -1,0 +1,33 @@
+# GraspNet-1Billion test_novel.zip (20202295891 byte), camera realsense.
+# Una vista per scena, la più verticale (scripts/import_graspnet.py).
+# scena vista gradi-dalla-verticale
+scene_0160 0150 10.1
+scene_0161 0150 10.1
+scene_0162 0150 10.1
+scene_0163 0150 10.1
+scene_0164 0150 10.1
+scene_0165 0150 10.1
+scene_0166 0150 10.1
+scene_0167 0150 10.1
+scene_0168 0150 10.1
+scene_0169 0150 10.1
+scene_0170 0121 10.7
+scene_0171 0121 10.7
+scene_0172 0121 10.7
+scene_0173 0121 10.7
+scene_0174 0121 10.7
+scene_0175 0121 10.7
+scene_0176 0121 10.7
+scene_0177 0121 10.7
+scene_0178 0121 10.7
+scene_0179 0121 10.7
+scene_0180 0121 10.7
+scene_0181 0121 10.7
+scene_0182 0121 10.7
+scene_0183 0121 10.7
+scene_0184 0121 10.7
+scene_0185 0121 10.7
+scene_0186 0121 10.7
+scene_0187 0121 10.7
+scene_0188 0091 11.6
+scene_0189 0150 10.1
