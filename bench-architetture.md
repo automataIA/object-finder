@@ -301,6 +301,44 @@ default del prodotto: `arch.py a2 --trigger weak`.
      prova la specificità, non il recupero della minuteria: GraspNet non ne ha;
   2. prima di farne il default, etichettare e misurare le altre 3 foto di scrivania con la
      soglia ferma. Se D ne manca una si documenta, senza toccare il 20.
+- **Esito su GraspNet: D fallisce** ([sotto](#holdout-graspnet-baseline-a2-8b-m-a2-8b-d)).
+
+#### Holdout GraspNet: baseline, A2-8B-m, A2-8B-D
+
+Un solo run per variante, con le costanti congelate, su 30 foto e 212 oggetti. Tempi
+end-to-end di un processo intero (`e2e.sh`), con i cambi di modello; metriche class-agnostic
+dal bench. GraspNet non annota parti, quindi, come per D2S, conta il top-level.
+
+| Run | P | R | F1 [95% CI] | mask AP | AP50 | dup rate | merge rate | recall medium / large | foto ai tile | e2e s | s/foto | picco VRAM MiB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline 8B → SAM 3 | 0.932 | 0.835 | 0.881 [0.794, 0.948] | 0.621 | 0.815 | 0.047 | 0.005 | 0.80 / 0.93 | 30 (sempre) | 276.5 | 9.2 | 9088 |
+| A2-8B-m | 0.937 | 0.835 | **0.883** [0.796, 0.950] | 0.625 | 0.814 | 0.042 | 0.005 | 0.80 / 0.93 | 22 | 238.2 | 7.9 | 9359 |
+| A2-8B-D | 0.910 | 0.717 | 0.802 [0.676, 0.904] | 0.527 | 0.688 | 0.012 | 0.005 | 0.68 / 0.83 | 1 | 115.8 | 3.9 | 9357 |
+
+Tutte le colonne di qualità sono top-level. Recall sugli 8 oggetti sotto 96² px: 1.00 per
+tutti e tre.
+
+- **La previsione era:** senza vera minuteria, D evita le discese ai tile del trigger
+  "concetto mancante" senza perdere qualità. Metà regge: D scende in 1 foto su 30 (la 0188,
+  per il ramo "small"; il ramo dei candidati deboli non scatta mai, massimo 10 contro 20)
+  e dimezza il tempo di A2-8B-m. La qualità no: recall −0.118 e F1 −0.08 contro A2-8B-m.
+- **Le perdite sono appaiate e vanno in una sola direzione.** Contro A2-8B-m, D perde 25
+  oggetti in 8 foto e ne guadagna 1 in una sola (0167), e ha 3 FP in più nella 0171. Le perdite
+  sono oggetti medi e grandi: 9 su 9 nella 0182, 6 su 7 nella 0176, 5 su 7 nella 0162.
+  Gli intervalli del bootstrap, non appaiati, si sovrappongono; il confronto per foto no:
+  delle 9 foto con TP diversi, 8 vanno a A2-8B-m e 1 a D (test del segno, p ≈ 0.04).
+- **Perché:** anche qui a salvare gli oggetti è la seconda discovery sui tile, non la
+  risoluzione. Sul pass intero l'8B non nomina intere famiglie di oggetti; sui tile le
+  nomina ("connector", "plug", "grip", "toy bell"…), e SAM 3 le trova su tutta la foto. È lo
+  stesso meccanismo visto su D2S: il trigger "concetto mancante" lo segue, D per costruzione
+  no.
+- **Esito, secondo la regola fissata prima del run:** D ha un calo netto di recall e F1 su
+  scene senza minuteria, quindi **la variante è fallita**. Il 20 non si ritocca, e GraspNet
+  non si usa più per sviluppare il trigger: una variante nuova vorrebbe un holdout nuovo.
+- **A2-8B-m regge sull'holdout:** stessa qualità della baseline (0.883 contro 0.881) con il
+  14% di tempo in meno. Scende ai tile in 22 foto su 30, e quelle discese servono: 25
+  oggetti in 8 foto. È il primo risultato cieco del trigger "concetto mancante" fuori dalle
+  foto su cui è nato.
 
 ### Qwen3.5-4B — meglio del 2B, lontano dall'8B sulla minuteria
 
@@ -369,7 +407,9 @@ Come fast profile non basta.
    (servono le label delle 3 foto IMG). Va anche reso più selettivo: su D2S i tile servono
    in 6 foto su 18. La variante successiva si sviluppa sulle 33 foto D2S, ora dev per il
    planner, e va provata su un holdout nuovo. È la [variante D](#variante-d-del-trigger-candidati-deboli-e-small),
-   congelata prima di GraspNet.
+   congelata prima di GraspNet, e su GraspNet è fallita: perde 0.12 di recall su oggetti
+   medi e grandi. Lì invece "concetto mancante" pareggia la baseline col 14% di tempo in
+   meno ([holdout GraspNet](#holdout-graspnet-baseline-a2-8b-m-a2-8b-d)).
 3. **A1 può fare da profilo fast solo per scene con oggetti grandi.** Sulla minuteria cede.
 4. **Qwen3.5-4B non sostituisce l'8B.** Sulla scrivania la qualità resta vicina a quella
    del 2B (F1 0.851). Su D2S, con il trigger "concetto mancante", pareggia la baseline in

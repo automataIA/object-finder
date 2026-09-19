@@ -16,7 +16,7 @@ Tutti i comandi si lanciano dalla root del repo.
 | `arch.py` | Esegue un'architettura (`a2`, `b`, `b-torch`, `c`) e salva lo stesso `*.stage2.json` della pipeline. Così `object-finder bench --report` le misura con la stessa riconciliazione, le stesse metriche e la stessa GT. `phrases` raccoglie in anticipo le frasi del VLM. |
 | `run.sh` | Genera una riga dei risultati: `arch.py` su dev e D2S holdout, picco di VRAM, poi `bench`. |
 | `full_raw.py` | Il pass intero di A2 senza soglia di SAM 3: score e box di tutti i candidati per prompt, senza maschere. Sono i segnali su cui è stata sviluppata la variante D del trigger. |
-| `e2e.py`, `e2e.sh` | Tempo end-to-end di A2-8B-m con i cambi di modello veri, contro `object-finder find` (la baseline): processo intero, dall'avvio di Python ai file di output. |
+| `e2e.py`, `e2e.sh` | Tempo end-to-end di A2-8B-m (o A2-8B-D, `--trigger weak`) con i cambi di modello veri, contro `object-finder find` (la baseline): processo intero, dall'avvio di Python ai file di output. |
 | `arch_table.py` | Stampa le tabelle di `bench-architetture.md` dai report di `bench`, dai tempi nei meta e dai picchi di VRAM. |
 | `gdino_check.py` | Confronta la recall delle box sul pass intero di D2S: export ONNX di Grounding DINO (fp16/fp32) contro il PyTorch originale. Il numero di frasi per forward si passa come argomento. |
 | `gdino_diff.py` | Dà a ONNX e PyTorch lo stesso input su un'immagine, e confronta logit, box e preprocessing. |
@@ -146,6 +146,16 @@ $R/e2e.sh cold-base-dev baseline data/images/foto.jpg   # cold: una foto, proces
 $R/e2e.sh cold-a2-dev a2 data/images/foto.jpg
 $R/e2e.sh batch-base-d2s baseline datasets/d2s/subset/images/*.jpg
 $R/e2e.sh batch-a2-d2s a2 datasets/d2s/subset/images/*.jpg
+
+# holdout GraspNet (un solo run per variante), poi il bench su ognuno
+G=(datasets/graspnet/holdout/images/*.png)
+$R/e2e.sh gn-base baseline "${G[@]}"
+$R/e2e.sh gn-a2m a2 "${G[@]}"
+$R/e2e.sh gn-a2d a2 "${G[@]}" --trigger weak
+for n in gn-base gn-a2m gn-a2d; do
+  uv run object-finder bench datasets/graspnet/holdout --split holdout \
+      --report out/e2e/$n/stage2 --report-out out/e2e/report-$n
+done
 ```
 
 Le verifiche:

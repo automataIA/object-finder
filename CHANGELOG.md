@@ -115,6 +115,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   immagine e in int64 (100 MB l'una a 4096x3072). Ora `segmentation._instances` fa gli
   stessi conti un prompt e una maschera alla volta, in bool: istanze identiche bit per
   bit (140 confrontate, tile e full di `foto`).
+- `e2e.sh` contava le foto con `$#`, quindi anche i flag: il run GraspNet con
+  `--trigger weak` segnava 32 foto e 3.6 s/foto invece di 30 e 3.86. Ora conta solo gli
+  argomenti che sono file. Verificato con `uv` e `nvidia-smi` finti: 30 foto con
+  `--trigger weak`, `--trigger missing` e baseline. I numeri di `bench-architetture.md`
+  erano già corretti a mano.
 
 ### Aggiunto
 - `bench-architetture.md`: benchmark delle tre architetture di `proposta.md` (A:
@@ -169,6 +174,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   di sviluppo, non validati. Un rerun conferma i numeri dello sviluppo: scrivania F1 0.967
   (scende ai tile), D2S top-level 0.959 senza discese dovute a D, 5.5 s/foto contro i 12.2
   del trigger "concetto mancante". `full_raw.py` salva i candidati grezzi del pass intero.
+- `bench-architetture.md`: confronto congelato sull'holdout GraspNet (30 foto, un run per
+  variante, tempi end-to-end). Baseline top-level F1 0.881 in 276.5 s; A2-8B-m 0.883 in
+  238.2 s (22 foto ai tile); A2-8B-D 0.802 in 115.8 s (1 foto ai tile). D perde 25 oggetti
+  medi e grandi in 8 foto, che in A2-8B-m recupera la seconda discovery sui tile: secondo la
+  regola fissata prima del run la variante D è fallita, e il 20 non si ritocca. `e2e.py`
+  accetta `--trigger missing|weak` (default `missing`) e scrive `weak_small` nei meta; la
+  regola resta quella di `arch.py`.
 - Interfaccia web locale (`object-finder app`, extra `uv sync --extra app`, Gradio 6):
   scheda "Trova" (foto → overlay, conteggi per etichetta, JSON e PNG scaricabili, log
   in diretta) e scheda "Setup", un wizard in 4 passi (GPU e llama-server, token per il
