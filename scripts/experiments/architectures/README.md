@@ -18,6 +18,7 @@ Tutti i comandi si lanciano dalla root del repo.
 | `full_raw.py` | Il pass intero di A2 senza soglia di SAM 3: score e box di tutti i candidati per prompt, senza maschere. Sono i segnali su cui è stata sviluppata la variante D del trigger. |
 | `e2e.py`, `e2e.sh` | Tempo end-to-end di A2-8B-m (o A2-8B-D, `--trigger weak`) con i cambi di modello veri, contro `object-finder find` (la baseline): processo intero, dall'avvio di Python ai file di output. |
 | `arch_table.py` | Stampa le tabelle di `bench-architetture.md` dai report di `bench`, dai tempi nei meta e dai picchi di VRAM. |
+| `paired_ci.py` | Intervalli bootstrap appaiati sulla differenza fra run sulle stesse foto (ΔF1, Δrecall, Δmask AP top-level), con la riconciliazione e le metriche del bench. |
 | `gdino_check.py` | Confronta la recall delle box sul pass intero di D2S: export ONNX di Grounding DINO (fp16/fp32) contro il PyTorch originale. Il numero di frasi per forward si passa come argomento. |
 | `gdino_diff.py` | Dà a ONNX e PyTorch lo stesso input su un'immagine, e confronta logit, box e preprocessing. |
 | `evit_check.py` | Controlla EfficientViT-SAM: usa le box della GT D2S come prompt e misura l'IoU delle maschere contro la GT. |
@@ -156,6 +157,8 @@ for n in gn-base gn-a2m gn-a2d; do
   uv run object-finder bench datasets/graspnet/holdout --split holdout \
       --report out/e2e/$n/stage2 --report-out out/e2e/report-$n
 done
+uv run python $R/paired_ci.py datasets/graspnet/holdout holdout \
+    base=out/e2e/gn-base/stage2 a2m=out/e2e/gn-a2m/stage2 a2d=out/e2e/gn-a2d/stage2
 ```
 
 Le verifiche:

@@ -181,6 +181,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   regola fissata prima del run la variante D è fallita, e il 20 non si ritocca. `e2e.py`
   accetta `--trigger missing|weak` (default `missing`) e scrive `weak_small` nei meta; la
   regola resta quella di `arch.py`.
+- `paired_ci.py` negli esperimenti: bootstrap appaiato sulla differenza fra run sulle
+  stesse foto, con gli stessi indici per tutti i run e le metriche del bench. Su GraspNet,
+  A2-8B-m meno baseline: ΔF1 +0.002 [+0.000, +0.007]; i TP sono identici in tutte le 30
+  foto (177), e l'unica differenza è un duplicato in meno. A2-8B-D meno A2-8B-m: ΔF1 −0.081
+  [−0.158, −0.021]. In `bench-architetture.md` c'è anche il gate sulla scrivania, fissato
+  prima di annotare le 3 foto IMG: A2-8B-m diventa default solo se la recall sotto 96² px
+  non scende e ΔF1 full ≥ −0.01.
 - Interfaccia web locale (`object-finder app`, extra `uv sync --extra app`, Gradio 6):
   scheda "Trova" (foto → overlay, conteggi per etichetta, JSON e PNG scaricabili, log
   in diretta) e scheda "Setup", un wizard in 4 passi (GPU e llama-server, token per il

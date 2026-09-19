@@ -318,6 +318,16 @@ dal bench. GraspNet non annota parti, quindi, come per D2S, conta il top-level.
 Tutte le colonne di qualità sono top-level. Recall sugli 8 oggetti sotto 96² px: 1.00 per
 tutti e tre.
 
+Gli intervalli della tabella sono di un run alla volta. Quelli sotto sono sulla differenza,
+appaiati: 2000 ricampionamenti delle foto, con gli stessi indici per tutti i run e seed 0
+come il bench (`paired_ci.py`).
+
+| Differenza | ΔF1 [95% CI] | Δrecall [95% CI] | Δmask AP [95% CI] |
+|---|---|---|---|
+| A2-8B-m − baseline | +0.002 [+0.000, +0.007] | +0.000 [+0.000, +0.000] | +0.004 [−0.002, +0.008] |
+| A2-8B-D − A2-8B-m | −0.081 [−0.158, −0.021] | −0.118 [−0.228, −0.029] | −0.099 [−0.189, −0.019] |
+| A2-8B-D − baseline | −0.078 [−0.156, −0.019] | −0.118 [−0.228, −0.029] | −0.094 [−0.188, −0.016] |
+
 - **La previsione era:** senza vera minuteria, D evita le discese ai tile del trigger
   "concetto mancante" senza perdere qualità. Metà regge: D scende in 1 foto su 30 (la 0188,
   per il ramo "small"; il ramo dei candidati deboli non scatta mai, massimo 10 contro 20)
@@ -325,8 +335,9 @@ tutti e tre.
 - **Le perdite sono appaiate e vanno in una sola direzione.** Contro A2-8B-m, D perde 25
   oggetti in 8 foto e ne guadagna 1 in una sola (0167), e ha 3 FP in più nella 0171. Le perdite
   sono oggetti medi e grandi: 9 su 9 nella 0182, 6 su 7 nella 0176, 5 su 7 nella 0162.
-  Gli intervalli del bootstrap, non appaiati, si sovrappongono; il confronto per foto no:
-  delle 9 foto con TP diversi, 8 vanno a A2-8B-m e 1 a D (test del segno, p ≈ 0.04).
+  Gli intervalli dei singoli run si sovrappongono, quello appaiato sulla differenza no:
+  ΔF1 −0.081 [−0.158, −0.021], Δrecall −0.118 [−0.228, −0.029]. Delle 9 foto con TP
+  diversi, 8 vanno a A2-8B-m e 1 a D.
 - **Perché:** anche qui a salvare gli oggetti è la seconda discovery sui tile, non la
   risoluzione. Sul pass intero l'8B non nomina intere famiglie di oggetti; sui tile le
   nomina ("connector", "plug", "grip", "toy bell"…), e SAM 3 le trova su tutta la foto. È lo
@@ -335,10 +346,55 @@ tutti e tre.
 - **Esito, secondo la regola fissata prima del run:** D ha un calo netto di recall e F1 su
   scene senza minuteria, quindi **la variante è fallita**. Il 20 non si ritocca, e GraspNet
   non si usa più per sviluppare il trigger: una variante nuova vorrebbe un holdout nuovo.
-- **A2-8B-m regge sull'holdout:** stessa qualità della baseline (0.883 contro 0.881) con il
-  14% di tempo in meno. Scende ai tile in 22 foto su 30, e quelle discese servono: 25
-  oggetti in 8 foto. È il primo risultato cieco del trigger "concetto mancante" fuori dalle
-  foto su cui è nato.
+- **A2-8B-m regge sull'holdout:** trova gli stessi oggetti della baseline in tutte le 30
+  foto (177 TP ciascuno), con il 14% di tempo in meno. L'unica differenza è un duplicato in
+  meno nella 0177, che A2-8B-m non manda ai tile: da lì viene il +0.002 di F1. L'intervallo
+  appaiato di ΔF1, [+0.000, +0.007], sta tutto dentro ±0.01. È il margine del gate sulla
+  scrivania, fissato dopo questo run: è una lettura, non un test registrato prima. Scende
+  ai tile in 22 foto su 30, e quelle discese servono: 25 oggetti in 8 foto. È il primo
+  risultato cieco del trigger "concetto mancante" fuori dalle foto su cui è nato.
+- **Cosa non dice:** se due run trovano gli stessi oggetti in ogni foto, il bootstrap non
+  vede variabilità, e l'intervallo della recall si chiude su zero. Vuol dire che su queste
+  scene A2-8B-m non perde niente, non che non perderà mai. Il caso a rischio è una scena di
+  minuteria in cui la discovery sul full non nomina una famiglia e il trigger non scatta.
+  GraspNet non lo contiene: lo copre il [gate sulla scrivania](#gate-sulla-scrivania-prima-del-default).
+
+#### Gate sulla scrivania prima del default
+
+Fissato prima di annotare le foto: A2-8B-m diventa il default del prodotto solo se lo
+passa. Il codice è il prodotto di `9a0b448` e A2-8B-m di `603fd0a`, trigger "concetto
+mancante", senza ritocchi. Criteri, soglie, bande e procedura non cambiano dopo aver visto
+le label.
+
+- **Foto:** le 3 scrivanie senza label, IMG_20260823_094647976, _094704801 e _094712633.
+  Il planner non le ha mai viste. Per il prodotto invece non sono cieche: la baseline ci è
+  girata durante lo sviluppo, per esempio per l'OOM di SAM 3 sulla 094712633. `foto.jpg`
+  resta fuori, perché A2-8B-m è nato lì.
+- **Protocollo:**
+  1. prima dei run, in `out/desk-gate-env.txt`: il commit (`git rev-parse HEAD`), lo
+     sha256 dei GGUF, la revisione di SAM 3 e la versione di llama-server;
+  2. `e2e.sh desk-base baseline` sulle 3 foto: un solo run, che dà tempi e output;
+  3. `object-finder bench data --bootstrap --out out/e2e/desk-base`, poi correzione a mano
+     nell'editor, esaustiva. Non basta sistemare box e maschere già presenti: va aggiunto
+     ogni oggetto fisico mancante, minuteria compresa, vanno tolti i falsi positivi e
+     corretti i parent. Pre-compilare dalla baseline favorisce la baseline, quindi il gate
+     è più severo con A2-8B-m, non più facile;
+  4. label chiuse: il loro sha256 va in `out/desk-gate-labels.sha256`. Da lì non si
+     toccano più;
+  5. solo allora `e2e.sh desk-a2m a2` sulle 3 foto, un solo run;
+  6. le 3 foto nello split `holdout` di `data/split.yaml`, e `bench --report` su tutti e
+     due.
+- **Passa se valgono entrambe:**
+  1. la recall sugli oggetti con box della GT sotto 96² px (bande tiny e small del bench)
+     non scende: A2-8B-m ≥ baseline. Si contano gli oggetti delle 3 foto insieme, dai
+     conteggi per banda, non dalla media dei due rapporti;
+  2. F1 full, cioè su tutte le istanze, parti comprese, come la tabella dev, in
+     micro-media sulle 3 foto: F1(A2-8B-m) − F1(baseline) ≥ −0.01.
+
+  Mask AP, tempi e il resto si riportano, ma non diventano criteri a risultato visto.
+- **Esito:** se passa, A2-8B-m diventa il default e la baseline resta come profilo quality
+  (tile sempre). Se non passa, si documenta e A2-8B-m resta sperimentale: niente ritocchi
+  al trigger su queste foto.
 
 ### Qwen3.5-4B — meglio del 2B, lontano dall'8B sulla minuteria
 
@@ -403,13 +459,15 @@ Come fast profile non basta.
    entrambi i dataset.
 2. **La direzione più promettente è il planner con trigger "concetto mancante".** Dà la
    stessa qualità in meno tempo sulle scene semplici: −20% end-to-end sul lotto D2S, ma
-   +7% su una foto sola che scende ai tile. Va però validato su più foto di scrivania
-   (servono le label delle 3 foto IMG). Va anche reso più selettivo: su D2S i tile servono
+   +7% su una foto sola che scende ai tile. Prima di farne il default deve passare il
+   [gate sulla scrivania](#gate-sulla-scrivania-prima-del-default), fissato prima di
+   annotare le 3 foto IMG. Va anche reso più selettivo: su D2S i tile servono
    in 6 foto su 18. La variante successiva si sviluppa sulle 33 foto D2S, ora dev per il
    planner, e va provata su un holdout nuovo. È la [variante D](#variante-d-del-trigger-candidati-deboli-e-small),
    congelata prima di GraspNet, e su GraspNet è fallita: perde 0.12 di recall su oggetti
-   medi e grandi. Lì invece "concetto mancante" pareggia la baseline col 14% di tempo in
-   meno ([holdout GraspNet](#holdout-graspnet-baseline-a2-8b-m-a2-8b-d)).
+   medi e grandi. Lì invece "concetto mancante" trova gli stessi oggetti della baseline in
+   ogni foto (ΔF1 appaiato +0.002 [+0.000, +0.007]) col 14% di tempo in meno
+   ([holdout GraspNet](#holdout-graspnet-baseline-a2-8b-m-a2-8b-d)).
 3. **A1 può fare da profilo fast solo per scene con oggetti grandi.** Sulla minuteria cede.
 4. **Qwen3.5-4B non sostituisce l'8B.** Sulla scrivania la qualità resta vicina a quella
    del 2B (F1 0.851). Su D2S, con il trigger "concetto mancante", pareggia la baseline in
