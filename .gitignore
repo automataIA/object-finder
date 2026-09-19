@@ -1,0 +1,28 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+out/
+models/
+data/images/
+*.gguf
+
+# dataset pubblici (scripts/import_*.py): si riscaricano, e la licenza di D2S non è la nostra
+datasets/
+
+# foto personali: mai in root (vanno in data/images/, ignorata)
+/*.jpg
+/*.jpeg
+/*.png
+/*.heic
+
+# backup dell'editor e output di esperimenti
+*.bak
+data/labels/.bak/
+out-*/
+
+# tooling
+.pytest_cache/
+.ruff_cache/
+.playwright-cli/
+dist/

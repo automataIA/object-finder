@@ -1,0 +1,122 @@
+# Vocabolario iniziale, estratto da foto.jpg. È un seme, non una lista chiusa:
+# lo stage 1 (discovery) può proporre display_label nuovi, che vengono aggiunti qui.
+#
+# display_label        -> nome nell'inventario finale (inglese: la traduzione è un passo a parte)
+# segmentation_prompts -> testo dato a SAM 3 (inglese, generico quanto serve al modello)
+# aliases              -> altri modi di dire la stessa cosa; si fondono. Mai dedotti.
+#
+# Il disaccoppiamento label/prompt esiste perché il termine che vuoi leggere
+# non è sempre un concetto che il segmentatore conosce.
+#
+# REGOLA VALIDATA DAL PROBE (step 2): preferire il NOME-TESTA NUDO.
+# I prompt composti con modificatore crollano a zero mentre la testa funziona:
+#   "shoe box" 0  vs  "box" 7 ;  "power cable" 0  vs  "cable" 5.
+# Un prompt multi-parola va messo qui solo dopo averlo visto funzionare nel probe.
+
+roi:
+  # Usato dallo stage 3a per delimitare l'inventario. Non entra nell'inventario:
+  # gli alias qui sotto servono a scartare le phrase con cui lo stage 1 lo propone
+  # come se fosse un oggetto (nella prima esecuzione: "desk", 17 istanze).
+  segmentation_prompts: ["table", "wooden table", "table top"]
+  aliases: [desk, tabletop, table surface, wooden surface, wood surface, work surface,
+            workbench, counter, floor, wall]
+
+exclude:
+  # Phrase che lo stage 1 propone ma che l'ontologia (CONTEXT.md, regola "oggetto
+  # funzionale intero") non conta come istanze: parti attaccate a un oggetto più
+  # grande, e marcature stampate su una superficie. Non è una stoplist di scena —
+  # quella è la ROI, ed è geometrica. Questa è una decisione di ontologia, e sta
+  # nel dato perché il discriminante è semantico: nessuna regola geometrica separa
+  # "clip DENTRO un contenitore" (istanza) da "zip SU un astuccio" (parte).
+  # Ogni voce qui è stata osservata in una esecuzione reale, non immaginata.
+  - zipper
+  - strap
+  - button
+  - buckle
+  - handle
+  - cap
+  - bottle cap
+  - bottle neck
+  - bottle label
+  - label
+  - tag
+  - barcode
+  - qr code
+  - logo
+  - text
+  - sticker
+
+objects:
+  - display_label: plastic container
+    segmentation_prompts: ["plastic container", "transparent plastic box", "food container"]
+    aliases: [container, jar, tub]
+
+  - display_label: envelope
+    segmentation_prompts: ["envelope", "paper envelope"]
+
+  - display_label: document
+    segmentation_prompts: ["sheet of paper", "document", "printed page"]
+    aliases: [paper, page, book, receipt, leaflet]
+
+  # «scatola da scarpe» era un concetto a sé con lo STESSO insieme di prompt: due
+  # concetti indistinguibili per il segmentatore, 10 detection identiche byte a byte e
+  # una passata di prompt sprecata su 21 tile. Il probe aveva già chiuso la strada del
+  # prompt separante ("shoe box"/"sneaker box" -> 0 istanze): dall'alto le due scatole
+  # non sono distinguibili senza leggere la stampa sul cartone, e CONTEXT.md vieta di
+  # leggere il testo. Se vanno distinte, è una decisione da annotatore nell'editor.
+  - display_label: cardboard box
+    segmentation_prompts: ["cardboard box", "box"]
+    aliases: [box, carton, shoe box]
+
+  - display_label: backpack
+    segmentation_prompts: ["backpack", "bag"]
+
+  - display_label: pouch
+    segmentation_prompts: ["pouch", "zippered case", "pencil case"]
+    aliases: [case, wallet, zipper pouch]
+
+  - display_label: power cable
+    segmentation_prompts: ["cable", "wire", "electrical cord"]   # "power cable" -> 0 istanze (probe)
+    aliases: [cable, cord, wire, power cord]
+
+  - display_label: power adapter
+    segmentation_prompts: ["power adapter", "white box", "power supply"]
+    aliases: [adapter, charger, power supply]
+
+  - display_label: spray can
+    segmentation_prompts: ["spray can", "aerosol can"]
+    aliases: [spray bottle]   # non "can": una lattina qualunque diventava "spray can" e SAM 3 non la trovava (D2S)
+
+  - display_label: bottle
+    segmentation_prompts: ["bottle", "plastic bottle"]
+
+  - display_label: lamp
+    segmentation_prompts: ["lamp", "black cylinder", "light fixture"]
+
+  - display_label: nebulizer
+    segmentation_prompts: ["nebulizer", "inhaler", "medical device"]
+    aliases: [inhaler]
+
+  - display_label: plastic bag
+    segmentation_prompts: ["plastic bag", "clear plastic bag"]
+    aliases: [bag]
+
+  - display_label: foam packaging
+    segmentation_prompts: ["foam packaging", "black foam"]
+    aliases: [foam, sponge]
+
+  # --- oggetti piccoli, dentro i contenitori: il caso decisivo per il tiling ---
+  - display_label: hair clip
+    segmentation_prompts: ["hair clip", "hair clamp"]
+
+  - display_label: metal clip
+    segmentation_prompts: ["metal clip", "binder clip", "clamp"]
+    aliases: [clip, clamp, clasp, paper clip]
+
+  - display_label: pliers
+    segmentation_prompts: ["pliers", "hand tool"]
+    aliases: [tool]
+
+  - display_label: small metal part
+    segmentation_prompts: ["small metal part", "metal hardware", "screw"]
+    aliases: [screw, bolt, washer, nut]
