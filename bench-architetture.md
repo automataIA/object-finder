@@ -32,7 +32,8 @@ end-to-end con i cambi di modello. Qwen3.5-4B migliora poco sul 2B: sulla scriva
   annidati (tappo, etichetta…).
 - **Soglie invariate.** Nessuna soglia della riconciliazione è stata ritoccata. L'unica
   scelta di progetto presa durante il test, il trigger "concetto mancante" di A2, è stata
-  derivata dalla foto dev e misurata una volta sola su D2S.
+  derivata dalla foto dev e misurata una volta sola su D2S. La variante D del trigger è
+  venuta dopo, sviluppata anche sulle 33 foto D2S: la sua riga non è un run cieco (nota 4).
 
 ## Cosa è stato eseguito davvero
 
@@ -63,6 +64,7 @@ letti i numeri.
 | A2: 2B + planner | 0.500 | 0.013 | 0.026 | 0.010 | 0.000 | 0.092 | 0.000 | 0.00 | 5.9 | 6503 |
 | A2-8B: 8B + planner | 0.912 | 0.408 | 0.564 | 0.313 | 0.059 | 0.526 | 0.903 | 0.00 | 22.2 ² | 5024 ¹ |
 | A2-8B-m: + trigger "concetto mancante" | 0.973 | 0.961 | **0.967** | 0.830 | 0.027 | 0.039 | 0.986 | 1.00 | 78.6 ² | 5026 ¹ |
+| A2-8B-D: + trigger "candidati deboli" ⁴ | 0.973 | 0.961 | **0.967** | 0.830 | 0.027 | 0.039 | 0.986 | 1.00 | 78.6 ² | 5014 ¹ |
 | A2-4B-m: 4B + planner + trigger "concetto mancante" | 0.923 | 0.789 | 0.851 | 0.634 | 0.046 | 0.171 | 0.917 | 0.36 | 54.8 | 9769 |
 | B: 2B → GDINO ONNX → EViT-SAM | 0.315 | 0.382 | 0.345 | 0.136 | 0.598 | 0.618 | 0.621 | 0.00 | 515.9 | 10051 |
 | B-torch: 2B → GDINO PyTorch → EViT-SAM | 0.493 | 0.447 | 0.469 | 0.230 | 0.435 | 0.447 | 0.618 | 0.09 | 33.7 | 7903 |
@@ -78,6 +80,7 @@ letti i numeri.
 | A2: 2B + planner | 0.914 | 0.854 | 0.883 | 0.785 | 0.081 | 0.045 | 0.100 | 0.909 | 1.6 | 9033 |
 | A2-8B: 8B + planner | 0.774 | 0.945 | 0.851 | 0.852 | 0.226 | 0.030 | 0.112 | **0.959** | 5.5 ² | 5686 ¹ |
 | A2-8B-m: + trigger "concetto mancante" | 0.467 | 0.985 | 0.633 | 0.879 | 0.531 | 0.015 | 0.112 | 0.935 | 12.2 ² | 5688 ¹ |
+| A2-8B-D: + trigger "candidati deboli" ⁴ | 0.774 | 0.945 | 0.851 | 0.852 | 0.226 | 0.030 | 0.112 | **0.959** | 5.5 ² | 5674 ¹ |
 | A2-4B-m: 4B + planner + trigger "concetto mancante" | 0.469 | 0.965 | 0.632 | 0.857 | 0.521 | 0.010 | 0.109 | 0.939 | 6.0 | 10581 |
 | B: 2B → GDINO ONNX → EViT-SAM | 0.655 | 0.955 | 0.777 | 0.660 | 0.331 | 0.045 | 0.111 | 0.822 | 39.2 | 7955 |
 | B-torch: 2B → GDINO PyTorch → EViT-SAM | 0.636 | 0.894 | 0.743 | 0.641 | 0.325 | 0.075 | 0.096 | 0.752 | 5.9 | 7069 |
@@ -105,6 +108,9 @@ Note alle tabelle:
 3. **Picco di C.** Include il server del 2B, acceso ma non usato. Florence-2 +
    EfficientViT-SAM da soli, misurati in una seconda esecuzione, hanno un picco di 2508 MiB
    (dev) e 2458 MiB (D2S), con metriche identiche.
+4. **A2-8B-D non è un run cieco.** Le sue costanti sono state scelte guardando queste stesse
+   foto ([Variante D](#variante-d-del-trigger-candidati-deboli-e-small)). Le altre righe
+   sono il run cieco originale.
 
 ### Dove va il tempo (s/foto, media)
 
@@ -254,6 +260,48 @@ A2-8B-m end-to-end. Vista top-level, matching class-agnostic come nel bench.
 - **Ordine:** la variante del trigger si sviluppa e si congela sulle 33 D2S e sulla
   scrivania. Poi un solo confronto su GraspNet: baseline, A2 attuale, A2 nuovo.
 
+#### Variante D del trigger: candidati deboli e small
+
+Sviluppata sulle 33 foto D2S e sulla scrivania dopo l'analisi sopra, e **congelata** prima di
+qualunque run su GraspNet. È una variante sperimentale candidata, non il comportamento di
+default del prodotto: `arch.py a2 --trigger weak`.
+
+- **Regola:** tile se il full ha una detection small a risoluzione SAM 3 (il trigger "small"
+  di prima), oppure almeno **20** candidati di SAM 3 deboli e small.
+  - Debole: score in (0.2, 0.5], cioè sopra 0.2 ma non sopra la soglia di istanza (> 0.5).
+  - Small: lato medio √(w·h) del box sotto 32 px a risoluzione SAM 3 (1008), la stessa
+    misura del trigger "small".
+  - Si contano i candidati di tutti i prompt dei concetti del full, ROI esclusa. Vengono
+    dallo stesso forward del pass intero, quindi niente forward in più.
+- **Perché questo segnale:** i tile servono quando SAM 3 intravede tanti oggetti piccoli
+  senza esserne sicuro. La scrivania ha 30 candidati così; fra le foto D2S che il trigger
+  "small" non manda già ai tile, il massimo è 10. Nelle 9 combinazioni provate (soglia bassa
+  0.1/0.2/0.3 × lato 24/32/48) la scrivania resta sempre sopra il doppio del massimo D2S.
+- **Alternative scartate**, sulle stesse foto:
+  - A, score massimo del concetto mancante: non separa. La scrivania scende ai tile solo con
+    soglia ≤ 0.35, e lì D2S sta a F1 0.930–0.941;
+  - B, pochi concetti: la scrivania è la foto con più concetti (16);
+  - C, frazione di concetti mancanti ≥ 0.4: F1 0.962, ma la scrivania è a 0.4375, un
+    margine fragile;
+  - E, A oppure B: dominata.
+- **Come sono state scelte le costanti:** 0.2, 0.5, 32 e 20 sono stati fissati dopo lo sweep
+  sulle 33 D2S e sulla scrivania. Sono parametri di sviluppo, non validati, e non si
+  ritoccano dopo GraspNet né dopo le altre foto di scrivania.
+- **Controllo dell'implementazione:** un solo rerun (`a28w`), nessuno sweep. Conteggi,
+  discese ai tile e TP/FP/FN coincidono con quelli dello sviluppo in tutte le 34 foto.
+  - Scrivania: 30 candidati, scende ai tile, F1 0.967.
+  - D2S: top-level 0.959, come A2-8B. Scendono solo le 2 foto già segnate dal trigger
+    "small", nessuna per D. 5.5 s/foto contro i 12.2 di A2-8B-m, esclusi i cambi di modello.
+- **Cosa lascia:** i tile recuperano 8 oggetti in 6 foto D2S, e D non ci scende. Con un
+  oracolo che scende solo in quelle 6 il top-level sarebbe 0.968. D sta fra A2-8B-m (0.935)
+  e l'oracolo. Rispetto al solo trigger "small" guadagna solo sulla scrivania; rispetto a
+  "concetto mancante" evita tutte le 18 discese su D2S, perdendo quei +8 TP ma anche i +19 FP.
+- **Prossimi passi:**
+  1. un solo confronto su GraspNet fra baseline, A2-8B-m e A2-8B-D. Se lì D non scende,
+     prova la specificità, non il recupero della minuteria: GraspNet non ne ha;
+  2. prima di farne il default, etichettare e misurare le altre 3 foto di scrivania con la
+     soglia ferma. Se D ne manca una si documenta, senza toccare il 20.
+
 ### Qwen3.5-4B — meglio del 2B, lontano dall'8B sulla minuteria
 
 - **Scrivania:** F1 0.851 (2B 0.837, 8B 0.967), recall small 0.36 (2B 0.27, 8B 1.00). Il
@@ -320,7 +368,8 @@ Come fast profile non basta.
    +7% su una foto sola che scende ai tile. Va però validato su più foto di scrivania
    (servono le label delle 3 foto IMG). Va anche reso più selettivo: su D2S i tile servono
    in 6 foto su 18. La variante successiva si sviluppa sulle 33 foto D2S, ora dev per il
-   planner, e va provata su un holdout nuovo.
+   planner, e va provata su un holdout nuovo. È la [variante D](#variante-d-del-trigger-candidati-deboli-e-small),
+   congelata prima di GraspNet.
 3. **A1 può fare da profilo fast solo per scene con oggetti grandi.** Sulla minuteria cede.
 4. **Qwen3.5-4B non sostituisce l'8B.** Sulla scrivania la qualità resta vicina a quella
    del 2B (F1 0.851). Su D2S, con il trigger "concetto mancante", pareggia la baseline in

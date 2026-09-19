@@ -161,6 +161,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
   scene su 30, 212 istanze, 10.1–11.6° dalla verticale. Nessuna istanza sotto 32² px:
   l'holdout prova la selettività del planner, non il recupero della minuteria. Test in
   `tests/test_import_graspnet.py`.
+- Variante D del trigger di A2 (`arch.py a2 --trigger weak`), sperimentale e **congelata**
+  prima di GraspNet, non default del prodotto. Tile se il full ha una detection small,
+  oppure almeno 20 candidati di SAM 3 con score in (0.2, 0.5] e lato medio sotto 32 px a
+  risoluzione SAM 3. I candidati si contano dallo stesso forward del pass intero. Le
+  costanti sono state scelte dopo lo sweep sulle 33 D2S e sulla scrivania: sono parametri
+  di sviluppo, non validati. Un rerun conferma i numeri dello sviluppo: scrivania F1 0.967
+  (scende ai tile), D2S top-level 0.959 senza discese dovute a D, 5.5 s/foto contro i 12.2
+  del trigger "concetto mancante". `full_raw.py` salva i candidati grezzi del pass intero.
 - Interfaccia web locale (`object-finder app`, extra `uv sync --extra app`, Gradio 6):
   scheda "Trova" (foto → overlay, conteggi per etichetta, JSON e PNG scaricabili, log
   in diretta) e scheda "Setup", un wizard in 4 passi (GPU e llama-server, token per il
