@@ -15,8 +15,9 @@ int8 on Vulkan and is used as a library.
 
 ## Use it
 
-Download `Object_Finder-x86_64.AppImage`, make it executable and double-click it (or run
-it from a terminal). It opens a page in your browser:
+Download [`Object_Finder-x86_64.AppImage`](https://github.com/automataIA/object-finder/releases/latest),
+make it executable and double-click it (or run it from a terminal). It opens a page in
+your browser:
 
 1. Drop a JPEG or PNG photo of the table.
 2. Wait. A progress bar shows each stage, with the time left.

@@ -36,6 +36,10 @@ fetch "https://github.com/AppImage/appimagetool/releases/download/$TOOL/appimage
     "$TOOL_SHA" "appimagetool-$TOOL.AppImage"
 chmod +x "$cache/appimagetool-$TOOL.AppImage"
 
+# niente percorsi di questa macchina nei binari, né da Rust né dal C delle dipendenze
+export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
+export CFLAGS="-ffile-prefix-map=$HOME=/build" CXXFLAGS="-ffile-prefix-map=$HOME=/build"
+
 # la pagina prima: il binario la incorpora
 (cd "$root/object-finder-ui" && trunk build --release)
 cargo build --release --manifest-path "$root/object-finder-rs/Cargo.toml"
