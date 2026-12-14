@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="cyanFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="slateFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#526982" />
+      <stop offset="100%" stop-color="#36495E" />
+    </linearGradient>
+    <linearGradient id="slateDeep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3F556D" />
+      <stop offset="100%" stop-color="#2B3B4E" />
+    </linearGradient>
+  </defs>
+
+  <!-- Four corner viewfinder brackets (balanced slate-blue for light & dark themes) -->
+  <g stroke="#4A627D" stroke-width="26" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Top-left -->
+    <path d="M 88 182 L 88 88 L 182 88" />
+    <!-- Top-right -->
+    <path d="M 330 88 L 424 88 L 424 182" />
+    <!-- Bottom-left -->
+    <path d="M 88 330 L 88 424 L 182 424" />
+    <!-- Bottom-right -->
+    <path d="M 330 424 L 424 424 L 424 330" />
+  </g>
+
+  <!-- Upper-left half of the faceted polygon (above the diagonal segmentation cut) -->
+  <g stroke="#2B3B4E" stroke-width="8" stroke-linejoin="round">
+    <!-- Top-left outer cyan facets -->
+    <polygon points="150,256 178,184 236,204 202,256" fill="url(#cyanFacet)" />
+    <polygon points="178,184 256,144 236,204" fill="#06B6D4" />
+    <polygon points="256,144 316,174 236,204" fill="#22D3EE" />
+    <!-- Inner upper-left slate facets -->
+    <polygon points="202,256 236,204 252,272 232,292" fill="url(#slateFacet)" />
+    <polygon points="150,256 202,256 232,292 174,316" fill="url(#slateDeep)" />
+    <polygon points="236,204 316,174 252,272" fill="#3B5068" />
+  </g>
+
+  <!-- Lower-right half of the faceted polygon (below the diagonal segmentation cut) -->
+  <g stroke="#2B3B4E" stroke-width="8" stroke-linejoin="round">
+    <!-- Lower-right slate & cyan facets -->
+    <polygon points="200,342 268,274 302,306 256,368" fill="url(#slateDeep)" />
+    <polygon points="268,274 338,204 362,256 302,306" fill="url(#cyanFacet)" />
+    <polygon points="256,368 302,306 334,336 312,354" fill="url(#slateFacet)" />
+    <polygon points="302,306 362,256 334,336" fill="#06B6D4" />
+  </g>
+
+  <!-- Warm amber detection / count anchor dot -->
+  <circle cx="302" cy="306" r="13" fill="#F59E0B" stroke="#2B3B4E" stroke-width="5" />
+
+  <!-- Diagonal dashed segmentation line -->
+  <line
+    x1="146"
+    y1="366"
+    x2="366"
+    y2="146"
+    stroke="#06B6D4"
+    stroke-width="16"
+    stroke-linecap="butt"
+    stroke-dasharray="28 16"
+  />
+</svg>

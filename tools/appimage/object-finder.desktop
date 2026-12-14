@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Object Finder
+Comment=Conta e ritaglia gli oggetti sul tavolo da una foto
+Exec=object-finder-rs
+Icon=object-finder
+Terminal=false
+Categories=Graphics;

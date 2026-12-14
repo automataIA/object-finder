@@ -1,28 +1,30 @@
 .env
-.venv/
-__pycache__/
-*.pyc
 out/
+out-*/
 models/
-data/images/
+/info
 *.gguf
 
-# dataset pubblici (scripts/import_*.py): si riscaricano, e la licenza di D2S non è la nostra
-datasets/
+# documenti di lavoro: restano in locale
+/docs/
 
-# foto personali: mai in root (vanno in data/images/, ignorata)
+# foto personali, le loro label, dataset pubblici (si riscaricano, licenza non nostra)
+/data/
+datasets/
 /*.jpg
 /*.jpeg
 /*.png
 /*.heic
 
-# backup dell'editor e output di esperimenti
-*.bak
-data/labels/.bak/
-out-*/
+# strumento locale per correggere le label
+/tools/segmenter/
 
-# tooling
-.pytest_cache/
-.ruff_cache/
+# backup ed editor
+*.bak
+.vscode/
+.zcode/
 .playwright-cli/
+
+# build
 dist/
+target/

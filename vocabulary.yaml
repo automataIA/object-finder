@@ -1,34 +1,34 @@
-# Vocabolario iniziale, estratto da foto.jpg. È un seme, non una lista chiusa:
-# lo stage 1 (discovery) può proporre display_label nuovi, che vengono aggiunti qui.
+# Seed vocabulary, extracted from foto.jpg. It is a seed, not a closed list:
+# stage 1 (discovery) may propose new display_labels, which get added here.
 #
-# display_label        -> nome nell'inventario finale (inglese: la traduzione è un passo a parte)
-# segmentation_prompts -> testo dato a SAM 3 (inglese, generico quanto serve al modello)
-# aliases              -> altri modi di dire la stessa cosa; si fondono. Mai dedotti.
+# display_label        -> name in the final inventory (English: the translation is a separate step)
+# segmentation_prompts -> text given to SAM 3 (English, as generic as the model needs)
+# aliases              -> other ways of saying the same thing; they get merged. Never inferred.
 #
-# Il disaccoppiamento label/prompt esiste perché il termine che vuoi leggere
-# non è sempre un concetto che il segmentatore conosce.
+# The label/prompt decoupling exists because the term you want to read
+# is not always a concept the segmenter knows.
 #
-# REGOLA VALIDATA DAL PROBE (step 2): preferire il NOME-TESTA NUDO.
-# I prompt composti con modificatore crollano a zero mentre la testa funziona:
+# RULE VALIDATED BY THE PROBE (step 2): prefer the BARE HEAD NOUN.
+# Prompts composed with a modifier collapse to zero while the head works:
 #   "shoe box" 0  vs  "box" 7 ;  "power cable" 0  vs  "cable" 5.
-# Un prompt multi-parola va messo qui solo dopo averlo visto funzionare nel probe.
+# A multi-word prompt goes here only after seeing it work in the probe.
 
 roi:
-  # Usato dallo stage 3a per delimitare l'inventario. Non entra nell'inventario:
-  # gli alias qui sotto servono a scartare le phrase con cui lo stage 1 lo propone
-  # come se fosse un oggetto (nella prima esecuzione: "desk", 17 istanze).
+  # Used by stage 3a to delimit the inventory. It does not enter the inventory:
+  # the aliases below serve to discard the phrases with which stage 1 proposes it
+  # as if it were an object (in the first run: "desk", 17 instances).
   segmentation_prompts: ["table", "wooden table", "table top"]
   aliases: [desk, tabletop, table surface, wooden surface, wood surface, work surface,
             workbench, counter, floor, wall]
 
 exclude:
-  # Phrase che lo stage 1 propone ma che l'ontologia (CONTEXT.md, regola "oggetto
-  # funzionale intero") non conta come istanze: parti attaccate a un oggetto più
-  # grande, e marcature stampate su una superficie. Non è una stoplist di scena —
-  # quella è la ROI, ed è geometrica. Questa è una decisione di ontologia, e sta
-  # nel dato perché il discriminante è semantico: nessuna regola geometrica separa
-  # "clip DENTRO un contenitore" (istanza) da "zip SU un astuccio" (parte).
-  # Ogni voce qui è stata osservata in una esecuzione reale, non immaginata.
+  # Phrases that stage 1 proposes but that the ontology (rule "whole
+  # functional object") does not count as instances: parts attached to a larger
+  # object, and markings printed on a surface. It is not a scene stoplist —
+  # that is the ROI, and it is geometric. This is an ontology decision, and it lives
+  # in the data because the discriminator is semantic: no geometric rule separates
+  # "clip INSIDE a container" (instance) from "zip ON a case" (part).
+  # Every entry here was observed in a real run, not imagined.
   - zipper
   - strap
   - button
@@ -38,6 +38,7 @@ exclude:
   - bottle cap
   - bottle neck
   - bottle label
+  - bottle nozzle   # observed: the spray can's nozzle, nested under "spray can" (foto.jpg)
   - label
   - tag
   - barcode
@@ -45,6 +46,29 @@ exclude:
   - logo
   - text
   - sticker
+
+materials:
+  # The MATERIALS: the substance an object is made of. Not in `exclude` because
+  # alone on the table it is an object like any other — the GT of foto.jpg has a real
+  # "fabric", laid out on the plane — and because the segmenter must look for it: the
+  # parts arbiter (reconcile) needs it to see the parent and decide. The difference
+  # from `exclude`: the zip is NEVER an instance; the material IS one when it lies alone,
+  # and when it is inside/on an object it is that object itself, not a content.
+  # The arbiter absorbs it into the parent (provenance), it does not nest it.
+  #
+  # fabric ONLY, and not by generalization: the wide candidate list (cloth, fabric,
+  # foam, metal, mesh, plastic, rubber) was measured on the 3 IMG photos and has
+  # absorbed 16 children that the GT counts as objects (9 plastic, 5 metal, 1 rubber,
+  # 1 mesh — real pieces laid out next to other objects): recall 0.984 → 0.898.
+  # The only entry with evidence on dev is fabric (the cloth on the backpack). New
+  # entries want evidence on labeled photos, not analogy.
+  - fabric
+
+connectors:
+  # The CONNECTORS: the head of a cable. Counting rule: cable + plug = 1 instance.
+  # The reconcile fuses them into the thin piece they touch (≤ 2 px), of the same color and
+  # larger than them. On foto.jpg: the two plugs of the black cable.
+  - plug
 
 objects:
   - display_label: plastic container
@@ -58,12 +82,13 @@ objects:
     segmentation_prompts: ["sheet of paper", "document", "printed page"]
     aliases: [paper, page, book, receipt, leaflet]
 
-  # «scatola da scarpe» era un concetto a sé con lo STESSO insieme di prompt: due
-  # concetti indistinguibili per il segmentatore, 10 detection identiche byte a byte e
-  # una passata di prompt sprecata su 21 tile. Il probe aveva già chiuso la strada del
-  # prompt separante ("shoe box"/"sneaker box" -> 0 istanze): dall'alto le due scatole
-  # non sono distinguibili senza leggere la stampa sul cartone, e CONTEXT.md vieta di
-  # leggere il testo. Se vanno distinte, è una decisione da annotatore nell'editor.
+  # "shoe box" used to be a concept of its own with the SAME set of prompts: two
+  # concepts indistinguishable to the segmenter, 10 byte-identical detections and
+  # a round of prompts wasted over 21 tiles. The probe had already closed off the
+  # separating-prompt road ("shoe box"/"sneaker box" -> 0 instances): from above the two
+  # boxes are indistinguishable without reading the print on the cardboard, and
+  # the counting rules forbid reading text. If they must be told apart, that is an annotator
+  # decision in the editor.
   - display_label: cardboard box
     segmentation_prompts: ["cardboard box", "box"]
     aliases: [box, carton, shoe box]
@@ -76,8 +101,8 @@ objects:
     aliases: [case, wallet, zipper pouch]
 
   - display_label: power cable
-    segmentation_prompts: ["cable", "wire", "electrical cord"]   # "power cable" -> 0 istanze (probe)
-    aliases: [cable, cord, wire, power cord]
+    segmentation_prompts: ["cable", "wire", "electrical cord"]   # "power cable" -> 0 instances (probe)
+    aliases: [cable, cord, wire, power cord, black cable]
 
   - display_label: power adapter
     segmentation_prompts: ["power adapter", "white box", "power supply"]
@@ -85,7 +110,7 @@ objects:
 
   - display_label: spray can
     segmentation_prompts: ["spray can", "aerosol can"]
-    aliases: [spray bottle]   # non "can": una lattina qualunque diventava "spray can" e SAM 3 non la trovava (D2S)
+    aliases: [spray bottle]   # not "can": any can became "spray can" and SAM 3 could not find it (D2S)
 
   - display_label: bottle
     segmentation_prompts: ["bottle", "plastic bottle"]
@@ -105,7 +130,7 @@ objects:
     segmentation_prompts: ["foam packaging", "black foam"]
     aliases: [foam, sponge]
 
-  # --- oggetti piccoli, dentro i contenitori: il caso decisivo per il tiling ---
+  # --- small objects, inside the containers: the decisive case for tiling ---
   - display_label: hair clip
     segmentation_prompts: ["hair clip", "hair clamp"]
 

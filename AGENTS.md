@@ -1,12 +1,16 @@
 # AGENTS.md
 
-## Controllo del codice: ruff, ty e pyright
+## Code checks: clippy and tests
 
-Tre controlli statici, gli stessi della CI (`.github/workflows/ci.yml`). Devono passare tutti:
+The code is Rust only: `object-finder-rs/` (the pipeline: `find`, `reconcile`),
+`sam3-vulkan/` (SAM 3 int8 on Vulkan, used as a library) and `object-finder-ui/` (the
+Leptos page, embedded in the binary). In each of the three folders, these must pass:
 
-- lint: `uv run ruff check .`, e `--fix` per le correzioni automatiche (config in `pyproject.toml`);
-- tipi: `uv run ty check` (versione fissata nel gruppo dev, cartelle in `[tool.ty.src]`);
-- tipi: `uv run pyright` (modalità standard, config in `[tool.pyright]`).
+- lint: `cargo clippy -- -D warnings`;
+- tests: `cargo test`.
 
-Le correzioni automatiche si fanno solo con ruff. pyright resta finché ty è in beta: un
-checker si toglie o si sostituisce aggiornando nello stesso cambio la CI e questo file.
+In `object-finder-ui/`, `trunk build --release` must pass too, and comes first:
+`object-finder-rs/` does not compile without its `dist/`.
+
+There is no CI: the checks run locally. A CI is added by updating this file in the same
+change.

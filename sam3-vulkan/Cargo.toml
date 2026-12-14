@@ -1,0 +1,14 @@
+[package]
+name = "sam3-vulkan"
+description = "SAM 3 int8 su Vulkan, il processo che object-finder tiene acceso (--segmenter vulkan)"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# crates.io ha solo la 0.0.1 (luglio), prima dei kernel int8 di SAM 3: commit fissato
+onnx-vulkan = { git = "https://github.com/automataIA/onnx-vulkan-rs", rev = "8625ef96fab2387c238020d089f32c194f431454" }
+onnx-vulkan-frontend = { git = "https://github.com/automataIA/onnx-vulkan-rs", rev = "8625ef96fab2387c238020d089f32c194f431454" }
+prost = "0.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

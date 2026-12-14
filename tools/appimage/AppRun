@@ -1,0 +1,17 @@
+#!/bin/sh
+# Senza argomenti si apre l'interfaccia nel browser; con argomenti è la CLI.
+# Prima controlla la glibc: con una troppo vecchia i binari non partono nemmeno, e
+# l'errore del loader non lo capisce nessuno. @GLIBC@ lo scrive tools/appimage.sh.
+HERE=$(dirname "$(readlink -f "$0")")
+NEED=@GLIBC@
+HAVE=$(getconf GNU_LIBC_VERSION 2>/dev/null | cut -d' ' -f2)
+if [ -n "$HAVE" ] && [ "$(printf '%s\n%s\n' "$NEED" "$HAVE" | sort -V | head -1)" != "$NEED" ]; then
+    MSG="Object Finder needs a newer system (glibc $NEED, this one has $HAVE). Upgrade your distribution, for example to Ubuntu 24.04 or later."
+    echo "$MSG" >&2
+    if command -v zenity >/dev/null; then zenity --error --title="Object Finder" --text="$MSG"
+    elif command -v kdialog >/dev/null; then kdialog --title "Object Finder" --error "$MSG"
+    elif command -v notify-send >/dev/null; then notify-send "Object Finder" "$MSG"
+    fi
+    exit 1
+fi
+exec "$HERE/usr/bin/object-finder-rs" "$@"

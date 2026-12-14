@@ -1,0 +1,13 @@
+[build]
+target = "index.html"
+dist = "dist"
+# nomi fissi: il binario incorporerà i file con include_bytes!
+filehash = false
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 3000
+
+# il programma, avviato con OBJECT_FINDER_PORT=8777
+[[proxy]]
+backend = "http://127.0.0.1:8777/api/"
